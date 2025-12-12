@@ -1,0 +1,31 @@
+CREATE DATABASE cortezano_finals;
+USE cortezano_finals;
+
+CREATE TABLE admin (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    username VARCHAR(50) UNIQUE NOT NULL,
+    password VARCHAR(100) NOT NULL
+);
+
+CREATE TABLE user (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    fname VARCHAR(100) NOT NULL,
+    mname VARCHAR(100) NULL,
+    lname VARCHAR(100) NOT NULL,
+    bday DATE NOT NULL,
+    age INT(3) NOT NULL,
+    email VARCHAR(100) UNIQUE NOT NULL,
+    contact VARCHAR(20) UNIQUE NOT NULL
+);
+
+INSERT INTO user (fname, mname, lname, bday, age, email, contact)
+VALUES 
+('Park', 'Everwood', 'Jihyo', '1997-02-01', 28, 'parkjihyo@gmail.com', '09123456789'),
+('Im', 'Bunnybrook', 'Nayeon', '1995-09-22', 30, 'imnayeon@gmail.com', '09123456788'),
+('Yoo', 'Sterling', 'Jeongyeon', '1996-11-01', 29, 'yoojeongyeon@gmail.com', '09123456787'),
+('Hirai', 'Flourish', 'Momo', '1996-11-09', 28, 'hiraimomo@gmail.com', '09123456786'),
+('Minatozaki', 'Lovelace', 'Sana', '1996-12-29', 28, 'minatozakisana@gmail.com', '09123456785'),
+('Myoui', 'Swan', 'Mina', '1997-03-24', 28, 'myouimina@gmail.com', '09123456784'),
+('Kim', 'Whitestone', 'Dahyun', '1998-05-28', 27, 'kimdahyun@gmail.com', '09123456783'),
+('Son', 'Rosewood', 'Chaeyoung', '1999-04-23', 26, 'sonchaeyoung@gmail.com', '09123456782'),
+('Chou', 'Brighton', 'Tzuyu', '1999-06-14', 26, 'choutzuyu@gmail.com', '09123456781');

@@ -1,0 +1,555 @@
+{% extends 'base.html' %}
+
+{% block title %}TWICE Classroom{% endblock %}
+
+{% block content %}
+<div class="create-container">
+    <div class="d-flex justify-content-between align-items-center">
+            <div>
+                <a href="{{ url_for('retrieve.index') }}" class="btn btn-primary mb-3"><i class="bi bi-arrow-left"></i> Back</a>
+            </div>
+            <h1 class="mb-0">Add Students</h1>
+            <div style="width:120px;"></div> 
+        </div>
+    <form method="POST">
+        <div class="row mb-3">
+            <div class="col mb-6">
+                <input type="text" id="fname" name="fname" class="form-control" placeholder="First Name*" value="{{ fname or '' }}" required>
+                <div id="fnameError" class="text-danger" style="display: none; font-size: 0.875rem; margin-top: 5px; margin-left: 10px;"></div>
+            </div>
+            <div class="col mb-6">
+                <input type="text" id="mname" name="mname" class="form-control" placeholder="Middle Name" value="{{ mname or '' }}">
+                <div id="mnameError" class="text-danger" style="display: none; font-size: 0.875rem; margin-top: 5px; margin-left: 10px;"></div>
+            </div>
+            <div class="col mb-6">
+                <input type="text" id="lname" name="lname" class="form-control" placeholder="Last Name*" value="{{ lname or '' }}" required>
+                <div id="lnameError" class="text-danger" style="display: none; font-size: 0.875rem; margin-top: 5px; margin-left: 10px;"></div>
+            </div>
+        </div>
+        <div class="row mb-3">
+    <div class="col-md-6">
+        <input type="date" id="bday" name="bday" class="form-control" min="1901-01-01" value="{{ bday or '' }}" required>
+        <div id="bdayError" class="text-danger" style="display: none; font-size: 0.875rem; margin-top: 5px; margin-left: 10px;"></div>
+    </div>
+    <div class="col-md-6">
+        <input type="number" id="age" name="age" class="form-control" placeholder="Age*" min="1" max="999" value="{{ age or '' }}" readonly required>
+    </div>
+</div>
+        <div class="row mb-3">
+            <div class="col-md-6">
+                <input type="email" id="email" name="email" class="form-control" placeholder="Email*" value="{{ email or '' }}" required>
+                <div id="emailError" class="text-danger" style="display: {% if errors and errors.email %}block{% else %}none{% endif %}; font-size: 0.875rem; margin-top: 5px; margin-left: 10px;">{% if errors and errors.email %}{{ errors.email }}{% endif %}</div>
+            </div>
+            <div class="col-md-6">
+                <input type="text" id="contact" name="contact" class="form-control" placeholder="Contact*" value="{{ contact or '' }}" required>
+                <div id="contactError" class="text-danger" style="display: {% if errors and errors.contact %}block{% else %}none{% endif %}; font-size: 0.875rem; margin-top: 5px; margin-left: 10px;">{% if errors and errors.contact %}{{ errors.contact }}{% endif %}</div>
+            </div>
+        </div>
+        <button type="submit" class="btn btn-primary">Create</button>
+    </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const today = new Date();
+        const maxDate = today.toISOString().split('T')[0];
+        const bdayInput = document.getElementById('bday');
+        bdayInput.setAttribute('max', maxDate);
+
+        if (bdayInput.value) {
+            const bday = new Date(bdayInput.value);
+            let age = today.getFullYear() - bday.getFullYear();
+            const monthDiff = today.getMonth() - bday.getMonth();
+            if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < bday.getDate())) {
+                age--;
+            }
+            document.getElementById('age').value = age;
+        }
+
+        {% if errors %}
+            const emailEl = document.getElementById('email');
+            const contactEl = document.getElementById('contact');
+            {% if errors.email %}
+                if (emailEl) emailEl.classList.add('is-invalid');
+            {% endif %}
+            {% if errors.contact %}
+                if (contactEl) contactEl.classList.add('is-invalid');
+            {% endif %}
+        {% endif %}
+    });
+
+    const bdayInput = document.getElementById('bday');
+    const bdayError = document.getElementById('bdayError');
+
+    bdayInput.addEventListener('change', function() {
+        const bdayValue = this.value;
+        const bdayErrorDiv = document.getElementById('bdayError');
+
+        if (!bdayValue) {
+            bdayErrorDiv.textContent = 'Birthday is required';
+            bdayErrorDiv.style.display = 'block';
+            this.classList.add('is-invalid');
+            return;
+        }
+
+        const bday = new Date(bdayValue);
+        const today = new Date();
+        const minDate = new Date('1901-01-01');
+
+        if (isNaN(bday.getTime())) {
+            bdayErrorDiv.textContent = 'Please enter a valid date';
+            bdayErrorDiv.style.display = 'block';
+            this.classList.add('is-invalid');
+            return;
+        }
+
+        if (bday > today) {
+            bdayErrorDiv.textContent = 'Birthday cannot be in the future';
+            bdayErrorDiv.style.display = 'block';
+            this.classList.add('is-invalid');
+            return;
+        }
+
+        if (bday < minDate) {
+            bdayErrorDiv.textContent = 'Birthday must be after 1901-01-01';
+            bdayErrorDiv.style.display = 'block';
+            this.classList.add('is-invalid');
+            return;
+        }
+
+        let age = today.getFullYear() - bday.getFullYear();
+        const monthDiff = today.getMonth() - bday.getMonth();
+        if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < bday.getDate())) {
+            age--;
+        }
+        document.getElementById('age').value = age;
+
+        bdayErrorDiv.style.display = 'none';
+        this.classList.remove('is-invalid');
+    });
+
+    bdayInput.addEventListener('blur', function() {
+        if (!this.value) {
+            bdayError.textContent = 'Birthday is required';
+            bdayError.style.display = 'block';
+            this.classList.add('is-invalid');
+        }
+    });
+
+    function validateName(name) {
+        if (/\s{2,}/.test(name)) {
+            return false;
+        }
+        const nameRegex = /^[A-Za-z]+(\s[A-Za-z]+)*$/;
+        return nameRegex.test(name);
+    }
+
+    function validateFirstName(fname) {
+        if (/\s{2,}/.test(fname)) {
+            return false;
+        }
+        const fnameRegex = /^[A-Za-z]+(\s[A-Za-z]+)*$/;
+        return fnameRegex.test(fname);
+    }
+
+    function capitalizeFirstLetter(str) {
+        if (!str) return str;
+        return str.charAt(0).toUpperCase() + str.slice(1).toLowerCase();
+    }
+    function capitalizeFirstLetterOfEachWord(str) {
+        if (!str) return str;
+        return str.split(' ').map(word => {
+            if (!word) return word;
+            return word.charAt(0).toUpperCase() + word.slice(1).toLowerCase();
+        }).join(' ');
+    }
+
+    function validateEmail(email) {
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        return emailRegex.test(email);
+    }
+
+    function contactStartsWith09(contact) {
+        return contact.startsWith('09');
+    }
+
+    function contactHas11Digits(contact) {
+        return /^\d{11}$/.test(contact);
+    }
+
+    function validateContact(contact) {
+        return contactStartsWith09(contact) && contactHas11Digits(contact);
+    }
+
+    const emailInput = document.getElementById('email');
+    const emailError = document.getElementById('emailError');
+
+    let emailCheckTimeout;
+    emailInput.addEventListener('blur', function() {
+        this.value = this.value.toLowerCase();
+        const email = this.value.trim();
+        if (!email) {
+            emailError.textContent = 'Email is required';
+            emailError.style.display = 'block';
+            this.classList.add('is-invalid');
+            return;
+        }
+
+        if (!validateEmail(email)) {
+            emailError.textContent = 'Please enter a valid email address';
+            emailError.style.display = 'block';
+            this.classList.add('is-invalid');
+        } else {
+            fetch(`{{ url_for('create.check_email') }}?email=${encodeURIComponent(email)}`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.exists) {
+                        emailError.textContent = 'Email already exists';
+                        emailError.style.display = 'block';
+                        emailInput.classList.add('is-invalid');
+                    } else {
+                        emailError.style.display = 'none';
+                        emailInput.classList.remove('is-invalid');
+                    }
+                })
+                .catch(error => {
+                    console.error('Error checking email:', error);
+                });
+        }
+    });
+
+    emailInput.addEventListener('input', function() {
+        this.value = this.value.toLowerCase();
+        clearTimeout(emailCheckTimeout);
+        const email = this.value.trim();
+
+        if (this.classList.contains('is-invalid')) {
+            if (!email) {
+                emailError.style.display = 'none';
+                this.classList.remove('is-invalid');
+            } else if (validateEmail(email)) {
+                emailCheckTimeout = setTimeout(() => {
+                    fetch(`{{ url_for('create.check_email') }}?email=${encodeURIComponent(email)}`)
+                        .then(response => response.json())
+                        .then(data => {
+                            if (data.exists) {
+                                emailError.textContent = 'Email already exists';
+                                emailError.style.display = 'block';
+                                emailInput.classList.add('is-invalid');
+                            } else {
+                                emailError.style.display = 'none';
+                                emailInput.classList.remove('is-invalid');
+                            }
+                        })
+                        .catch(error => {
+                            console.error('Error checking email:', error);
+                        });
+                }, 500);
+            }
+        }
+    });
+
+    const contactInput = document.getElementById('contact');
+    const contactError = document.getElementById('contactError');
+
+    let contactCheckTimeout;
+    contactInput.addEventListener('blur', function() {
+        const contact = this.value.trim();
+        if (!contact) {
+            contactError.textContent = 'Contact is required';
+            contactError.style.display = 'block';
+            this.classList.add('is-invalid');
+            return;
+        }
+
+        if (!validateContact(contact)) {
+            if (!contactStartsWith09(contact)) {
+                contactError.textContent = ' Please enter a valid contact number';
+            } else if (!contactHas11Digits(contact)) {
+                contactError.textContent = 'Contact must contain exactly 11 numbers';
+            } else {
+                contactError.textContent = 'Please enter a valid contact number';
+            }
+            contactError.style.display = 'block';
+            this.classList.add('is-invalid');
+        } else {
+            fetch(`{{ url_for('create.check_contact') }}?contact=${encodeURIComponent(contact)}`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.exists) {
+                        contactError.textContent = 'Contact number already exists';
+                        contactError.style.display = 'block';
+                        contactInput.classList.add('is-invalid');
+                    } else {
+                        contactError.style.display = 'none';
+                        contactInput.classList.remove('is-invalid');
+                    }
+                })
+                .catch(error => {
+                    console.error('Error checking contact:', error);
+                });
+        }
+    });
+
+    contactInput.addEventListener('input', function() {
+        this.value = this.value.replace(/\D/g, '');
+        clearTimeout(contactCheckTimeout);
+
+        const contact = this.value.trim();
+        if (this.classList.contains('is-invalid')) {
+            if (!contact) {
+                contactError.style.display = 'none';
+                this.classList.remove('is-invalid');
+            } else if (validateContact(contact)) {
+                contactCheckTimeout = setTimeout(() => {
+                    fetch(`{{ url_for('create.check_contact') }}?contact=${encodeURIComponent(contact)}`)
+                        .then(response => response.json())
+                        .then(data => {
+                            if (data.exists) {
+                                contactError.textContent = 'Contact number already exists';
+                                contactError.style.display = 'block';
+                                contactInput.classList.add('is-invalid');
+                            } else {
+                                contactError.style.display = 'none';
+                                contactInput.classList.remove('is-invalid');
+                            }
+                        })
+                        .catch(error => {
+                            console.error('Error checking contact:', error);
+                        });
+                }, 500);
+            }
+        }
+    });
+
+    const fnameInput = document.getElementById('fname');
+    const fnameError = document.getElementById('fnameError');
+    const mnameInput = document.getElementById('mname');
+    const mnameError = document.getElementById('mnameError');
+    const lnameInput = document.getElementById('lname');
+    const lnameError = document.getElementById('lnameError');
+
+    function setupNameValidation(input, errorDiv, fieldName) {
+        input.addEventListener('input', function() {
+            this.value = this.value.replace(/[^A-Za-z\s]/g, '');
+
+            if (this.classList.contains('is-invalid')) {
+                const name = this.value.trim();
+                if (!name || validateName(name)) {
+                    errorDiv.style.display = 'none';
+                    this.classList.remove('is-invalid');
+                }
+            }
+        });
+
+        input.addEventListener('blur', function() {
+            const name = this.value.trim();
+            if (name && !validateName(name)) {
+                if (/\s{2,}/.test(name)) {
+                    errorDiv.textContent = `${fieldName} contains multiple spaces`;
+                } else {
+                    errorDiv.textContent = `${fieldName} must contain letters only (no numbers)`;
+                }
+                errorDiv.style.display = 'block';
+                this.classList.add('is-invalid');
+            } else if (!name && this.hasAttribute('required')) {
+                errorDiv.textContent = `${fieldName} is required`;
+                errorDiv.style.display = 'block';
+                this.classList.add('is-invalid');
+            } else {
+                errorDiv.style.display = 'none';
+                this.classList.remove('is-invalid');
+            }
+        });
+    }
+
+    fnameInput.addEventListener('input', function() {
+        this.value = this.value.replace(/[^A-Za-z\s]/g, '');
+
+        if (this.classList.contains('is-invalid')) {
+            const name = this.value.trim();
+            if (!name || validateFirstName(name)) {
+                fnameError.style.display = 'none';
+                this.classList.remove('is-invalid');
+            }
+        }
+    });
+
+    fnameInput.addEventListener('blur', function() {
+        let name = this.value.trim();
+        if (name && !validateFirstName(name)) {
+            if (/\s{2,}/.test(name)) {
+                fnameError.textContent = 'Name contains white spaces';
+            } else {
+                fnameError.textContent = 'First Name must contain letters only (no numbers)';
+            }
+            fnameError.style.display = 'block';
+            this.classList.add('is-invalid');
+        } else if (!name) {
+            fnameError.textContent = 'First Name is required';
+            fnameError.style.display = 'block';
+            this.classList.add('is-invalid');
+        } else {
+            fnameError.style.display = 'none';
+            this.classList.remove('is-invalid');
+        }
+    });
+
+    setupNameValidation(mnameInput, mnameError, 'Middle Name');
+    setupNameValidation(lnameInput, lnameError, 'Last Name');
+
+    const form = document.querySelector('form');
+    let skipValidation = false;
+
+    form.addEventListener('submit', function submitHandler(e) {
+        if (skipValidation) {
+            return;
+        }
+
+        const fname = fnameInput.value.trim();
+        const mname = mnameInput.value.trim();
+        const lname = lnameInput.value.trim();
+        const bday = bdayInput.value;
+        const email = emailInput.value.trim();
+        const contact = contactInput.value.trim();
+        let hasFormatErrors = false;
+        emailInput.value = emailInput.value.toLowerCase();
+
+        if (!fname) {
+            fnameError.textContent = 'First Name is required';
+            fnameError.style.display = 'block';
+            fnameInput.classList.add('is-invalid');
+            hasFormatErrors = true;
+        } else if (!validateFirstName(fname)) {
+            if (/\s{2,}/.test(fname)) {
+                fnameError.textContent = 'Name contains white spaces';
+            } else {
+                fnameError.textContent = 'First Name must contain letters only (no numbers)';
+            }
+            fnameError.style.display = 'block';
+            fnameInput.classList.add('is-invalid');
+            hasFormatErrors = true;
+        }
+
+        if (!bday) {
+            bdayError.textContent = 'Birthday is required';
+            bdayError.style.display = 'block';
+            bdayInput.classList.add('is-invalid');
+            hasFormatErrors = true;
+        } else {
+            const bdayDate = new Date(bday);
+            const today = new Date();
+            const minDate = new Date('1901-01-01');
+
+            if (isNaN(bdayDate.getTime())) {
+                bdayError.textContent = 'Please enter a valid date';
+                bdayError.style.display = 'block';
+                bdayInput.classList.add('is-invalid');
+                hasFormatErrors = true;
+            } else if (bdayDate > today) {
+                bdayError.textContent = 'Birthday cannot be in the future';
+                bdayError.style.display = 'block';
+                bdayInput.classList.add('is-invalid');
+                hasFormatErrors = true;
+            } else if (bdayDate < minDate) {
+                bdayError.textContent = 'Birthday must be after 1901-01-01';
+                bdayError.style.display = 'block';
+                bdayInput.classList.add('is-invalid');
+                hasFormatErrors = true;
+            }
+        }
+
+        if (mname && !validateName(mname)) {
+            mnameError.textContent = 'Middle Name must contain letters only (no numbers or spaces)';
+            mnameError.style.display = 'block';
+            mnameInput.classList.add('is-invalid');
+            hasFormatErrors = true;
+        }
+
+        if (!lname || !validateName(lname)) {
+            lnameError.textContent = lname ? 'Last Name must contain letters only (no numbers or spaces)' : 'Last Name is required';
+            lnameError.style.display = 'block';
+            lnameInput.classList.add('is-invalid');
+            hasFormatErrors = true;
+        }
+
+        if (!email || !validateEmail(email)) {
+            emailError.textContent = email ? 'Please enter a valid email address' : 'Email is required';
+            emailError.style.display = 'block';
+            emailInput.classList.add('is-invalid');
+            hasFormatErrors = true;
+        }
+
+        if (!contact) {
+            contactError.textContent = 'Contact is required';
+            contactError.style.display = 'block';
+            contactInput.classList.add('is-invalid');
+            hasFormatErrors = true;
+        } else if (!validateContact(contact)) {
+            if (!contactStartsWith09(contact)) {
+                contactError.textContent = 'Contact must start with 09';
+            } else if (!contactHas11Digits(contact)) {
+                contactError.textContent = 'Contact must contain exactly 11 numbers';
+            } else {
+                contactError.textContent = 'Contact must start with 09 & contain exactly 11 numbers';
+            }
+            contactError.style.display = 'block';
+            contactInput.classList.add('is-invalid');
+            hasFormatErrors = true;
+        }
+
+        if (hasFormatErrors) {
+            e.preventDefault();
+            return;
+        }
+
+        e.preventDefault();
+
+        Promise.all([
+            fetch(`{{ url_for('create.check_email') }}?email=${encodeURIComponent(email)}`).then(r => r.json()),
+            fetch(`{{ url_for('create.check_contact') }}?contact=${encodeURIComponent(contact)}`).then(r => r.json())
+        ]).then(([emailData, contactData]) => {
+            let hasErrors = false;
+
+            if (emailData.exists) {
+                emailError.textContent = 'Email already exists';
+                emailError.style.display = 'block';
+                emailInput.classList.add('is-invalid');
+                hasErrors = true;
+            }
+
+            if (contactData.exists) {
+                contactError.textContent = 'Contact number already exists';
+                contactError.style.display = 'block';
+                contactInput.classList.add('is-invalid');
+                hasErrors = true;
+            }
+
+            if (!hasErrors) {
+                const currentFname = fnameInput.value.trim();
+                const currentMname = mnameInput.value.trim();
+                const currentLname = lnameInput.value.trim();
+
+                if (currentFname) {
+                    fnameInput.value = capitalizeFirstLetterOfEachWord(currentFname);
+                }
+                if (currentMname) {
+                    mnameInput.value = capitalizeFirstLetter(currentMname);
+                }
+                if (currentLname) {
+                    lnameInput.value = capitalizeFirstLetter(currentLname);
+                }
+
+                skipValidation = true;
+                form.removeEventListener('submit', submitHandler);
+                form.submit();
+            }
+
+        }).catch(error => {
+            console.error('Error during validation:', error);
+        });
+    });
+</script>
+{% endblock %}

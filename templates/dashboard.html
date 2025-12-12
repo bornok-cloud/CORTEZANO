@@ -1,0 +1,47 @@
+{% extends 'base.html' %}
+
+{% block title %}TWICE Classroom{% endblock %}
+
+{% block content %}
+<div class="container">
+    <h1>TWICE Classroom Dashboard</h1>
+</div>
+<div class="card text-center" style="max-width:400px;margin:30px auto;padding:20px;">
+        <h2>{{ member_count }}</h2>
+        <p>Total Students</p>
+        <a href="{{ url_for('retrieve.index') }}" class="btn btn-primary">View Students</a>
+    </div>
+
+    <div class="card text-center" style="max-width:600px;margin:10px auto;padding:20px;">
+        <h3>My Students</h3>
+        <div id="memberTicker" style="min-height:40px; font-size:1.1rem; display:flex; align-items:center; justify-content:center;"></div>
+    </div>
+    
+{% endblock %}
+
+{% block scripts %}
+<script>
+    const memberNames = {{ member_names | tojson | safe }};
+    let idx = 0;
+    const ticker = document.getElementById('memberTicker');
+
+    function showNextName() {
+        if (!memberNames || memberNames.length === 0) {
+            ticker.textContent = 'No members yet.';
+            return;
+        }
+        ticker.style.opacity = 0;
+        setTimeout(() => {
+            ticker.textContent = memberNames[idx];
+            ticker.style.transition = 'opacity 400ms';
+            ticker.style.opacity = 1;
+            idx = (idx + 1) % memberNames.length;
+        }, 400);
+    }
+
+    document.addEventListener('DOMContentLoaded', function() {
+        showNextName();
+        setInterval(showNextName, 3000);
+    });
+</script>
+{% endblock %}

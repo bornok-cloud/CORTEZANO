@@ -1,0 +1,79 @@
+{% extends 'base.html' %}
+
+{% block title %}TWICE Classroom{% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    <h1>Login</h1>
+    {% set ns = namespace(password_error_msg='', username_error_msg='') %}
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                {% if category == 'danger' and password_error %}
+                    {% set ns.password_error_msg = message %}
+                {% elif category == 'danger' and username_error %}
+                    {% set ns.username_error_msg = message %}
+                {% else %}
+                    <div class="alert alert-{{ 'danger' if category == 'danger' else 'success' if category == 'success' else 'info' }} alert-dismissible fade show" role="alert">
+                        {{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                {% endif %}
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+    <form method="POST" id="loginForm">
+        <div class="mb-3">
+            <input type="text" name="username" id="username" class="form-control" placeholder="Username" value="{{ username if username else '' }}" required>
+            {% if ns.username_error_msg %}
+                <div class="text-danger mt-1" style="font-size: 0.875rem;">
+                    {{ ns.username_error_msg }}
+                </div>
+            {% endif %}
+        </div>
+        <div class="mb-3">
+            <div class="password-wrapper">
+                <input type="password" id="password" name="password" class="form-control password-input" placeholder="Password" required>
+                <i id="eyeIcon" class="bi bi-eye" onclick="togglePassword()"></i>
+            </div>
+            {% if ns.password_error_msg %}
+                <div class="text-danger mt-1" style="font-size: 0.875rem;">
+                    {{ ns.password_error_msg }}
+                </div>
+            {% endif %}
+        </div>
+        <button type="submit" class="btn btn-primary">Login</button>
+    </form>
+    <a href="{{ url_for('register') }}" class="btn btn-link mt-3">Don't have an account?</a>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function togglePassword() {
+        const passwordField = document.getElementById('password');
+        const eyeIcon = document.getElementById('eyeIcon');
+        if (passwordField.type === 'password') {
+            passwordField.type = 'text';
+            eyeIcon.className = 'bi bi-eye-slash';
+        } else {
+            passwordField.type = 'password';
+            eyeIcon.className = 'bi bi-eye';
+        }
+    }
+    
+    window.addEventListener('DOMContentLoaded', function() {
+        {% if password_error %}
+        document.getElementById('password').value = '';
+        {% endif %}
+        {% if username_error %}
+        document.getElementById('username').value = '';
+        document.getElementById('password').value = '';
+        {% endif %}
+    });
+</script>
+{% endblock %}

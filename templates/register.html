@@ -1,0 +1,231 @@
+{% extends 'base.html' %}
+
+{% block title %}TWICE Classroom{% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    <h1>Register</h1>
+    {% with messages = get_flashed_messages() %}
+        {% if messages %}
+            <div class="alert alert-danger">{{ messages[0] }}</div>
+        {% endif %}
+    {% endwith %}
+    <form method="POST" id="registerForm">
+        <div class="mb-3">
+            <input type="text" name="username" id="username" class="form-control" placeholder="Username" required>
+        </div>
+        <div class="mb-3 password-container">
+            <input type="password" id="password" name="password" class="form-control password-input" placeholder="Password" required>
+            <i id="eyeIcon" class="bi bi-eye eye-icon" onclick="togglePassword()"></i>
+        </div>
+        <div class="mb-3 password-container">
+            <input type="password" id="confirm_password" name="confirm_password" class="form-control password-input" placeholder="Confirm Password" required>
+            <i id="eyeIconConfirm" class="bi bi-eye eye-icon" onclick="toggleConfirmPassword()"></i>
+        </div>
+        
+        <div id="validationContainer" class="validation-container">
+            <div id="usernameValidation" class="validation-item">
+                <i class="bi bi-circle"></i>
+                <span>Username must be unique</span>
+            </div>
+            <div id="passwordValidation" class="validation-item">
+                <i class="bi bi-circle"></i>
+                <span>Password must contain: Uppercase, Lowercase, Numbers, Special Character (!,@,$,%,&,*)</span>
+            </div>
+            <div id="confirmPasswordValidation" class="validation-item">
+                <i class="bi bi-circle"></i>
+                <span>Passwords must match</span>
+            </div>
+        </div>
+        
+        <button type="submit" class="btn btn-primary">Register</button>
+    </form>
+    <a href="{{ url_for('login') }}" class="btn btn-link mt-3">Already have an account?</a>
+</div>
+
+<div class="modal fade" id="successModal" tabindex="-1" aria-labelledby="successModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="successModalLabel">Registration Successful</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                Admin registered successfully!
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-primary" onclick="window.location.href='{{ url_for('login') }}'">Go to Login</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    {% if show_success_modal %}
+        new bootstrap.Modal(document.getElementById('successModal')).show();
+    {% endif %}
+
+    let usernameTimeout;
+    
+    function checkUsernameAvailability(username) {
+        fetch(`/check-username?username=${encodeURIComponent(username)}`)
+            .then(response => response.json())
+            .then(data => {
+                const usernameValidation = document.getElementById('usernameValidation');
+                if (data.available) {
+                    usernameValidation.className = 'validation-item valid';
+                    usernameValidation.querySelector('i').className = 'bi bi-check-circle';
+                    usernameValidation.querySelector('span').textContent = 'Username is available';
+                } else {
+                    usernameValidation.className = 'validation-item invalid';
+                    usernameValidation.querySelector('i').className = 'bi bi-x-circle';
+                    usernameValidation.querySelector('span').textContent = data.message;
+                }
+            })
+            .catch(error => {
+                console.error('Error checking username:', error);
+                const usernameValidation = document.getElementById('usernameValidation');
+                usernameValidation.className = 'validation-item invalid';
+                usernameValidation.querySelector('i').className = 'bi bi-x-circle';
+                usernameValidation.querySelector('span').textContent = 'Error checking username';
+            });
+    }
+    
+    function updateUsernameValidation() {
+        const username = document.getElementById('username').value;
+        const usernameValidation = document.getElementById('usernameValidation');
+        
+        if (username.trim()) {
+            usernameValidation.className = 'validation-item pending';
+            usernameValidation.querySelector('i').className = 'bi bi-circle';
+            usernameValidation.querySelector('span').textContent = 'Username must be unique';
+            
+            if (usernameTimeout) {
+                clearTimeout(usernameTimeout);
+            }
+            
+            usernameTimeout = setTimeout(() => {
+                checkUsernameAvailability(username);
+            }, 500); 
+        } else {
+            usernameValidation.className = 'validation-item pending';
+            usernameValidation.querySelector('i').className = 'bi bi-circle';
+            usernameValidation.querySelector('span').textContent = 'Username must be unique';
+        }
+    }
+    
+    function updatePasswordValidation() {
+        const password = document.getElementById('password').value;
+        const passwordValidation = document.getElementById('passwordValidation');
+        const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/;
+        
+        if (password && passwordRegex.test(password)) {
+            passwordValidation.className = 'validation-item valid';
+            passwordValidation.querySelector('i').className = 'bi bi-check-circle';
+        } else if (password) {
+            passwordValidation.className = 'validation-item invalid';
+            passwordValidation.querySelector('i').className = 'bi bi-x-circle';
+        } else {
+            passwordValidation.className = 'validation-item pending';
+            passwordValidation.querySelector('i').className = 'bi bi-circle';
+        }
+    }
+    
+    function updateConfirmPasswordValidation() {
+        const password = document.getElementById('password').value;
+        const confirmPassword = document.getElementById('confirm_password').value;
+        const confirmPasswordValidation = document.getElementById('confirmPasswordValidation');
+        
+        if (confirmPassword && password === confirmPassword) {
+            confirmPasswordValidation.className = 'validation-item valid';
+            confirmPasswordValidation.querySelector('i').className = 'bi bi-check-circle';
+        } else if (confirmPassword) {
+            confirmPasswordValidation.className = 'validation-item invalid';
+            confirmPasswordValidation.querySelector('i').className = 'bi bi-x-circle';
+        } else {
+            confirmPasswordValidation.className = 'validation-item pending';
+            confirmPasswordValidation.querySelector('i').className = 'bi bi-circle';
+        }
+    }
+    
+    document.getElementById('username').addEventListener('input', updateUsernameValidation);
+    document.getElementById('password').addEventListener('input', function() {
+        updatePasswordValidation();
+        updateConfirmPasswordValidation();
+    });
+    document.getElementById('confirm_password').addEventListener('input', updateConfirmPasswordValidation);
+    
+    document.getElementById('registerForm').addEventListener('submit', function(event) {
+        event.preventDefault(); 
+        
+        const username = document.getElementById('username').value;
+        const password = document.getElementById('password').value;
+        const confirmPassword = document.getElementById('confirm_password').value;
+        const usernameValidation = document.getElementById('usernameValidation');
+        const passwordValidation = document.getElementById('passwordValidation');
+        const confirmPasswordValidation = document.getElementById('confirmPasswordValidation');
+        
+        const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/;
+        
+        updatePasswordValidation();
+        updateConfirmPasswordValidation();
+
+        if (!usernameValidation.classList.contains('valid')) {
+            updateUsernameValidation();
+            
+            setTimeout(function() {
+                validateAndSubmit();
+            }, 600); 
+        } else {
+            validateAndSubmit();
+        }
+        
+        function validateAndSubmit() {
+            const usernameCheck = document.getElementById('username').value;
+            const passwordCheck = document.getElementById('password').value;
+            const confirmPasswordCheck = document.getElementById('confirm_password').value;
+            const usernameValidationCheck = document.getElementById('usernameValidation');
+            const passwordValidationCheck = document.getElementById('passwordValidation');
+            const confirmPasswordValidationCheck = document.getElementById('confirmPasswordValidation');
+            
+            const isUsernameValid = usernameValidationCheck.classList.contains('valid');
+            const isPasswordValid = passwordRegex.test(passwordCheck) && passwordValidationCheck.classList.contains('valid');
+            const isConfirmPasswordValid = passwordCheck === confirmPasswordCheck && confirmPasswordValidationCheck.classList.contains('valid');
+            
+            if (isUsernameValid && isPasswordValid && isConfirmPasswordValid && usernameCheck.trim()) {
+                document.getElementById('registerForm').submit();
+            }
+        }
+    });
+
+    function togglePassword() {
+        const passwordField = document.getElementById('password');
+        const eyeIcon = document.getElementById('eyeIcon');
+        if (passwordField.type === 'password') {
+            passwordField.type = 'text';
+            eyeIcon.className = 'bi bi-eye-slash eye-icon';
+        } else {
+            passwordField.type = 'password';
+            eyeIcon.className = 'bi bi-eye eye-icon';
+        }
+    }
+
+    function toggleConfirmPassword() {
+        const confirmPasswordField = document.getElementById('confirm_password');
+        const eyeIconConfirm = document.getElementById('eyeIconConfirm');
+        if (confirmPasswordField.type === 'password') {
+            confirmPasswordField.type = 'text';
+            eyeIconConfirm.className = 'bi bi-eye-slash eye-icon';
+        } else {
+            confirmPasswordField.type = 'password';
+            eyeIconConfirm.className = 'bi bi-eye eye-icon';
+        }
+    }
+</script>
+{% endblock %}
